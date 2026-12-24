@@ -76,8 +76,8 @@
 
 ### 下载地址
 
-- [安卓安装包 v3.3.3](./Android/Elios-Recovery-v3.3.3.apk)
-- [安卓完整源码 v3.3.3](./Android/Android-Source-v3.3.3.zip)
+- [📱 安卓安装包 v3.3.3（解压后安装）](https://github.com/CXM15/Elios-Recovery/raw/refs/heads/main/Android/Elios-Recovery-Release-Signed-APK.zip)
+- [📦 安卓完整源码 v3.3.3](https://github.com/CXM15/Elios-Recovery/raw/refs/heads/main/Android/Elios%20Recovery%20Android%20%E6%BA%90%E7%A0%81%20v3.3.3.zip)
 
 ### 特别说明
 
