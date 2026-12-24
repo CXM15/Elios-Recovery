@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://rpc.hyperliquid.xyz https://rpc.hypurrscan.io https://rpc.hyperlend.finance; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0d1819">
+  <title>Elios Recovery · 通用版</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="header-line">
+        <div class="network">HyperEVM · 主网 999</div>
+        <span class="site-credit">蚩小梦开发</span>
+      </div>
+      <h1>Elios Recovery · 通用版</h1>
+      <p>无需 Elios App 登录即可查询链上恢复权限。支持现金 USDC、HyperLend 和 limUSD 的恢复流程。</p>
+    </header>
+
+    <section aria-labelledby="account-heading">
+      <h2 id="account-heading">智能账户</h2>
+      <form id="account-form">
+        <label for="account">Elios 智能账户地址</label>
+        <input id="account" name="account" placeholder="输入 0x 开头的智能账户地址" required pattern="0x[0-9A-Fa-f]{40}" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="none">
+        <button id="refresh" type="submit">读取链上数据</button>
+      </form>
+      <p id="account-status" role="status" aria-live="polite">输入 Elios App 的 HyperEVM 收款地址开始检查。</p>
+      <details class="guide">
+        <summary>首次使用 / 请自己的 AI 协助填写</summary>
+        <p>复制自己的 Elios HyperEVM 收款地址，填到上方并读取链上数据。网页会查询当前登记的 Owner、合约权限和资产余额。外部收款地址、操作及金额由你自行选择。</p>
+        <p class="fine">可将以下问题交给自己的 AI 协助核对公开地址与操作参数：</p>
+        <textarea readonly rows="5" aria-label="可复制给 AI 的说明">请帮我核对 Elios HyperEVM 智能账户地址和 Rabby Owner 的公开地址，并根据我想恢复的资产，指导我填写操作、金额和外部收款地址。先只读检查，不要签名或发送交易。</textarea>
+        <p class="fine">仅提供公开钱包地址。请勿向网站、AI 或他人提供助记词、私钥、密码或已签名的交易数据。RPC 节点会收到链上查询所需的数据。</p>
+      </details>
+      <div class="balance-grid">
+        <div><span>可用 USDC</span><strong id="usdc">—</strong></div>
+        <div><span>HyperLend hUSDC</span><strong id="hUsdc">—</strong></div>
+      </div>
+      <p class="fine">hUSDC 是 HyperLend 仓位的凭证余额。实际可赎回金额取决于池中流动性和账户状态。</p>
+      <a id="explorer" hidden target="_blank" rel="noopener noreferrer">在 HyperEVMScan 查看账户</a>
+    </section>
+
+    <section aria-labelledby="diagnostic-heading">
+      <h2 id="diagnostic-heading">恢复诊断</h2>
+      <dl id="checks"></dl>
+      <button id="simulate" type="button" disabled>运行 ERC‑4337 只读模拟</button>
+      <p id="simulation-status" role="status" aria-live="polite">读取账户后可检查 Nonce、UserOperation 哈希及无效签名是否被拒绝。</p>
+      <dl id="simulation-checks"></dl>
+    </section>
+
+    <section aria-labelledby="window-heading">
+      <h2 id="window-heading">链上提款申请</h2>
+      <h3>HyperLend 赎回</h3>
+      <p class="fine">申请后满 24 小时进入执行窗口，申请满 72 小时截止。</p>
+      <p id="vault-status" role="status">读取账户后显示金库权限和已申请额度。</p>
+      <dl id="vault-details"></dl>
+      <h3>limUSD 赎回</h3>
+      <p class="fine">额度申请后 24–72 小时可发起赎回。标准赎回排队约 1–3 天，由 Liminal 兑付。即时赎回需要足够流动性。</p>
+      <p id="lim-status" role="status">等待读取 limUSD 状态。</p>
+      <dl id="lim-details"></dl>
+      <h3>USDC 转出</h3>
+      <p class="fine">申请后满 7 天进入执行窗口，申请满 10 天截止。</p>
+      <form id="status-form">
+        <label for="status-recipient">查询收款地址</label>
+        <input id="status-recipient" placeholder="输入要查询的外部钱包地址" required pattern="0x[0-9A-Fa-f]{40}" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="none">
+        <button id="check-cash" type="submit" disabled>查询 USDC 申请</button>
+      </form>
+      <p id="cash-status" role="status">每个收款地址有独立的提款申请。</p>
+      <dl id="cash-details"></dl>
+    </section>
+
+    <section aria-labelledby="withdraw-heading">
+      <h2 id="withdraw-heading">独立赎回和提款</h2>
+      <p>用 Rabby 手机端的 DApp 浏览器打开。网页使用链上登记的 Owner，Gas 由这个地址上的 HYPE 支付。签名和交易各由你在 Rabby 确认。仅查询和只读模拟无需签名。此工具未经完整真实提款实测，签名可能生成有效授权。</p>
+      <button id="connect" type="button" disabled>连接 Rabby Owner</button>
+      <p id="wallet-status" role="status">读取账户后可连接 Rabby。</p>
+      <form id="operation-form">
+        <label for="operation">操作</label>
+        <select id="operation">
+          <option value="vault-request">申请 HyperLend 赎回额度</option>
+          <option value="vault-withdraw">执行 HyperLend 赎回</option>
+          <option value="lim-quota">申请 limUSD 赎回额度</option>
+          <option value="lim-queue">提交 limUSD 标准赎回</option>
+          <option value="lim-instant">即时赎回 limUSD</option>
+          <option value="cash-request">申请向外部钱包转出 USDC</option>
+          <option value="cash-withdraw">执行 USDC 转出</option>
+        </select>
+        <label id="recipient-label" for="recipient">外部 HyperEVM 收款地址</label>
+        <input id="recipient" required pattern="0x[0-9A-Fa-f]{40}" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="0x…">
+        <p id="vault-destination" class="fine">金库赎回的 USDC 固定回到上方的 Elios 智能账户。</p>
+        <label id="amount-label" for="amount">金额（USDC）</label>
+        <input id="amount" required inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="例如 0.01">
+        <button id="prepare" type="submit" disabled>先运行只读模拟</button>
+      </form>
+      <p id="operation-status" role="status" aria-live="polite"></p>
+      <dl id="operation-details"></dl>
+      <button id="sign" type="button" hidden>在 Rabby 确认 Owner 签名</button>
+      <button id="send" type="button" hidden>在 Rabby 确认并发送交易</button>
+      <a id="transaction" hidden target="_blank" rel="noopener noreferrer">在 HyperEVMScan 查看交易</a>
+      <div><a href="https://help.eliospay.com/account-management/fXDGcBZhGg9X43ViyMcViq/account-access--recovery/vvT6pD5UKJjYdAUPE9c4Xu" target="_blank" rel="noopener noreferrer">Elios 官方账户恢复说明</a></div>
+    </section>
+    <footer class="site-credit">蚩小梦开发</footer>
+  </main>
+</body>
+</html>
