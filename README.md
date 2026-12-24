@@ -121,7 +121,6 @@ HyperEVM 网络中拥有足够的 HYPE 支付 Gas。
 - dist/chain.mjs — 链上读取及合约交互
 - dist/simulation-runtime.mjs — 交易模拟组件
 - dist/entrypoint-simulations-license.txt — 第三方许可证
-- SHA256SUMS.txt — 文件完整性校验
 
 ## ⚠️ 安全提示
 
