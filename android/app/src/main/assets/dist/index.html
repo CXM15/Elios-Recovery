@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://rpc.hyperliquid.xyz https://rpc.hypurrscan.io https://rpc.hyperlend.finance; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#080809" media="(prefers-color-scheme: dark)">
+  <title>Elios Recovery</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./ui.mjs"></script>
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <nav class="topbar" aria-label="顶部导航">
+    <div class="topbar-inner">
+      <div class="brand-cluster">
+        <span class="nav-brand">Elios</span>
+        <span class="nav-sep" aria-hidden="true"></span>
+        <div class="network-chip" aria-label="当前网络">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="network">HyperEVM</span>
+          <span class="chain-id">999</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="bridge-toggle" class="nav-pill" type="button" hidden aria-expanded="false" aria-controls="bridge-panel">
+          <span class="bridge-dot" id="bridge-dot" aria-hidden="true"></span>
+          <span>Rabby</span>
+        </button>
+
+        <div class="theme-segment" role="radiogroup" aria-label="外观主题">
+          <button type="button" class="theme-btn" data-theme-value="auto" aria-pressed="true" aria-label="跟随系统" title="跟随系统">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="7.5"></circle>
+              <path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor" stroke="none"></path>
+            </svg>
+          </button>
+          <button type="button" class="theme-btn" data-theme-value="light" aria-pressed="false" aria-label="浅色模式" title="浅色模式">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 3v1.8M12 19.2V21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M3 12h1.8M19.2 12H21M5.6 18.4l1.3-1.3M17.1 6.9l1.3-1.3"></path>
+            </svg>
+          </button>
+          <button type="button" class="theme-btn" data-theme-value="dark" aria-pressed="false" aria-label="深色模式" title="深色模式">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19.8 14.2A8 8 0 0 1 9.8 4.2a8 8 0 1 0 10 10Z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Floating Popover Sheet for Rabby Local Server -->
+  <div id="bridge-backdrop" class="sheet-backdrop" hidden></div>
+  <aside id="bridge-panel" class="sheet-card" hidden aria-label="Rabby 本地服务">
+    <div class="sheet-head">
+      <div>
+        <span class="eyebrow">127.0.0.1</span>
+        <h3>Rabby 本地服务</h3>
+      </div>
+      <div class="sheet-head-right">
+        <span id="bridge-badge" class="micro-pill">未启动</span>
+        <button id="bridge-close" type="button" class="icon-close" aria-label="关闭">×</button>
+      </div>
+    </div>
+    <p class="caption">开启前台保活后，在 Rabby 浏览器打开下方地址签名。</p>
+    <div class="url-well">
+      <code id="bridge-url">http://127.0.0.1:8787/</code>
+    </div>
+    <div class="sheet-actions">
+      <button id="bridge-start" type="button" class="btn-primary">启动服务</button>
+      <button id="bridge-copy" type="button" class="btn-ghost" disabled>复制</button>
+    </div>
+    <p id="bridge-msg" class="status-line" role="status" aria-live="polite"></p>
+  </aside>
+
+  <main class="shell">
+    <header class="masthead">
+      <div class="header-line">
+        <h1>Elios Recovery</h1>
+        
+      </div>
+      <p class="subtitle">USDC · HyperLend · limUSD</p>
+    </header>
+
+    <div class="workspace">
+      <!-- Primary Pane: Account, Balances & Diagnostics -->
+      <div class="pane pane-primary tab-panel is-active" data-panel="assets">
+        <section class="surface hero-surface" aria-labelledby="account-heading">
+          <div class="section-head">
+            <h2 id="account-heading">账户</h2>
+            <a id="explorer" class="inline-link" hidden target="_blank" rel="noopener noreferrer">浏览器 ↗</a>
+          </div>
+
+          <form id="account-form" class="pill-form">
+            <label for="account" class="sr-only">Elios 智能账户地址</label>
+            <input id="account" name="account" placeholder="0x 智能账户地址" required pattern="0x[0-9A-Fa-f]{40}" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="none">
+            <button id="refresh" type="submit" class="pill-submit">读取</button>
+          </form>
+
+          <p id="account-status" class="status-line" role="status" aria-live="polite">输入地址查看余额与权限</p>
+
+          <div class="balance-showcase">
+            <div class="metric-col">
+              <span class="metric-label">USDC</span>
+              <strong id="usdc">—</strong>
+            </div>
+            <div class="metric-divider" aria-hidden="true"></div>
+            <div class="metric-col">
+              <span class="metric-label">hUSDC</span>
+              <strong id="hUsdc">—</strong>
+            </div>
+          </div>
+
+          <p class="micro-note">hUSDC 赎回以池内流动性为准</p>
+        </section>
+
+        <section class="surface" aria-labelledby="diagnostic-heading">
+          <div class="section-head">
+            <h2 id="diagnostic-heading">诊断</h2>
+            <span class="micro-pill">ERC‑4337</span>
+          </div>
+
+          <dl id="checks"></dl>
+
+          <div class="inline-cta">
+            <button id="simulate" type="button" class="btn-soft" disabled>只读模拟</button>
+          </div>
+
+          <p id="simulation-status" class="status-line" role="status" aria-live="polite">校验 Nonce 与签名逻辑</p>
+          <dl id="simulation-checks"></dl>
+        </section>
+
+        <details class="guide-disclosure">
+          <summary>
+            <span>AI 协助核对</span>
+            <span class="chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="guide-body">
+            <p>仅提供公开地址，切勿透露助记词、私钥或签名数据。</p>
+            <textarea readonly rows="4" aria-label="可复制给 AI 的说明">请帮我核对 Elios HyperEVM 智能账户地址和 Rabby Owner 的公开地址，并根据我想恢复的资产，指导我填写操作、金额和外部收款地址。先只读检查，不要签名或发送交易。</textarea>
+          </div>
+        </details>
+      </div>
+
+      <!-- Secondary Pane: Windows & Withdraw (Segmented in Phone Landscape, Side-by-Side on Wide Tablet) -->
+      <div class="pane pane-secondary">
+        <div class="landscape-segment" role="tablist" aria-label="右侧视图切换">
+          <button type="button" class="seg-btn is-active" data-split-tab="windows" role="tab" aria-selected="true">窗口</button>
+          <button type="button" class="seg-btn" data-split-tab="withdraw" role="tab" aria-selected="false">提款</button>
+        </div>
+
+        <div class="secondary-grid">
+          <section class="surface tab-panel is-split-active" data-panel="windows" aria-labelledby="window-heading">
+            <div class="section-head">
+              <h2 id="window-heading">窗口</h2>
+            </div>
+
+            <div class="group-item">
+              <div class="item-head">
+                <h3>HyperLend</h3>
+                <span class="window-tag">24h – 72h</span>
+              </div>
+              <p id="vault-status" class="status-emphasis" role="status">等待读取</p>
+              <dl id="vault-details"></dl>
+            </div>
+
+            <div class="group-item">
+              <div class="item-head">
+                <h3>limUSD</h3>
+                <span class="window-tag">24h – 72h</span>
+              </div>
+              <p class="micro-note">标准赎回约 1–3 天</p>
+              <p id="lim-status" class="status-emphasis" role="status">等待读取</p>
+              <dl id="lim-details"></dl>
+            </div>
+
+            <div class="group-item">
+              <div class="item-head">
+                <h3>USDC 转出</h3>
+                <span class="window-tag">7d – 10d</span>
+              </div>
+              <form id="status-form" class="pill-form compact-form">
+                <label for="status-recipient" class="sr-only">查询收款地址</label>
+                <input id="status-recipient" placeholder="0x 收款地址" required pattern="0x[0-9A-Fa-f]{40}" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="none">
+                <button id="check-cash" type="submit" class="pill-submit subtle" disabled>查询</button>
+              </form>
+              <p id="cash-status" class="status-emphasis" role="status">按收款地址独立计时</p>
+              <dl id="cash-details"></dl>
+            </div>
+          </section>
+
+          <section class="surface tab-panel" data-panel="withdraw" aria-labelledby="withdraw-heading">
+            <div class="section-head">
+              <h2 id="withdraw-heading">提款</h2>
+              <span class="micro-pill">Owner</span>
+            </div>
+
+            <p class="micro-note lead-note">需 Rabby DApp 浏览器 · HYPE 付 Gas</p>
+
+            <button id="connect" type="button" class="btn-soft" disabled>连接 Rabby</button>
+            <p id="wallet-status" class="status-line" role="status">读取账户后可连接</p>
+
+            <form id="operation-form" class="clean-form">
+              <div class="field-group">
+                <label for="operation">操作</label>
+                <select id="operation">
+                  <option value="vault-request">HyperLend · 申请额度</option>
+                  <option value="vault-withdraw">HyperLend · 执行赎回</option>
+                  <option value="lim-quota">limUSD · 申请额度</option>
+                  <option value="lim-queue">limUSD · 标准赎回</option>
+                  <option value="lim-instant">limUSD · 即时赎回</option>
+                  <option value="cash-request">USDC · 申请转出</option>
+                  <option value="cash-withdraw">USDC · 执行转出</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label id="recipient-label" for="recipient">收款地址</label>
+                <input id="recipient" required pattern="0x[0-9A-Fa-f]{40}" maxlength="42" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="0x…">
+                <p id="vault-destination" class="micro-note">赎回至当前 Elios 账户</p>
+              </div>
+
+              <div class="field-group">
+                <label id="amount-label" for="amount">金额（USDC）</label>
+                <input id="amount" required inputmode="decimal" spellcheck="false" autocomplete="off" placeholder="0.01">
+              </div>
+
+              <button id="prepare" type="submit" class="btn-primary" disabled>只读模拟</button>
+            </form>
+
+            <p id="operation-status" class="status-line" role="status" aria-live="polite"></p>
+            <dl id="operation-details"></dl>
+
+            <div class="action-stack">
+              <button id="sign" type="button" class="btn-primary" hidden>Rabby 签名</button>
+              <button id="send" type="button" class="btn-warn" hidden>确认发送交易</button>
+            </div>
+
+            <a id="transaction" class="inline-link tx-link" hidden target="_blank" rel="noopener noreferrer">查看交易 ↗</a>
+
+            <div class="card-foot">
+              <a class="foot-link" href="https://help.eliospay.com/account-management/fXDGcBZhGg9X43ViyMcViq/account-access--recovery/vvT6pD5UKJjYdAUPE9c4Xu" target="_blank" rel="noopener noreferrer">官方恢复说明 ↗</a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <footer class="site-credit">Elios Recovery</footer>
+  </main>
+
+  <!-- Floating Apple Liquid-Glass Bottom Dock (Portrait Mobile) -->
+  <nav class="floating-dock" aria-label="视图切换">
+    <button type="button" class="dock-btn is-active" data-tab="assets" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5.5" width="17" height="13" rx="3.5"></rect>
+        <path d="M3.5 10.5h17"></path>
+      </svg>
+      <span>资产</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="windows">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="8"></circle>
+        <path d="M12 7.8v4.5l3 1.8"></path>
+      </svg>
+      <span>窗口</span>
+    </button>
+    <button type="button" class="dock-btn" data-tab="withdraw">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 17 17 7"></path>
+        <path d="M9 7h8v8"></path>
+      </svg>
+      <span>提款</span>
+    </button>
+  </nav>
+</body>
+</html>

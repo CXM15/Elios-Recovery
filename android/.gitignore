@@ -1,0 +1,14 @@
+# Release signing secrets & keystores — NEVER commit these
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# Local environment & Gradle / IDE build outputs
+local.properties
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+.DS_Store

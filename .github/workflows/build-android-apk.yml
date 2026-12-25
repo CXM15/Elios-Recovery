@@ -1,0 +1,89 @@
+name: Build Elios Recovery Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths: [ 'android/**', '.github/workflows/build-android-apk.yml' ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Decode Release Keystore (if Secrets configured)
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PWD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS_VAL: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PWD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PWD" ] && [ -n "$KEY_ALIAS_VAL" ] && [ -n "$KEY_PWD" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "${{ github.workspace }}/release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Formal release keystore decoded successfully."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets not set; Release APK will be built unsigned."
+          fi
+
+      - name: Build Debug & Release APK
+        env:
+          KEYSTORE_FILE: ${{ steps.signing.outputs.signed == 'true' && format('{0}/release.jks', github.workspace) || '' }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: android
+        run: gradle assembleDebug assembleRelease --no-daemon
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${{ github.workspace }}/release.jks"
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Elios-Recovery-Debug-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Release APK (Signed)
+        if: steps.signing.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Elios-Recovery-Release-Signed-APK
+          path: android/app/build/outputs/apk/release/*.apk
+
+      - name: Upload Release APK (Unsigned)
+        if: steps.signing.outputs.signed != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Elios-Recovery-Release-Unsigned-APK
+          path: android/app/build/outputs/apk/release/*.apk
+
+      - name: Build Summary
+        run: |
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            echo "### ✅ Release APK 已使用正式 Keystore 完成签名" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### ℹ️ 未配置正式签名 Secrets" >> "$GITHUB_STEP_SUMMARY"
+            echo "当前已生成可安装的 **Debug APK** 与未签名的 **Release Unsigned APK**。" >> "$GITHUB_STEP_SUMMARY"
+            echo "如需云端自动输出正式签名 Release APK，请在仓库 Settings → Secrets and variables → Actions 中添加：" >> "$GITHUB_STEP_SUMMARY"
+            echo "- \`ANDROID_KEYSTORE_BASE64\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- \`ANDROID_KEYSTORE_PASSWORD\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- \`ANDROID_KEY_ALIAS\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- \`ANDROID_KEY_PASSWORD\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
